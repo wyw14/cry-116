@@ -14,9 +14,13 @@ type Admission struct {
 	Accepted  bool     `json:"accepted"`
 }
 
+// SafetyGate arbitrates mutual exclusion between personnel access and beam
+// permit. Access and beam are opposing hazards: only one may hold the gate at a
+// time. A single mutex serializes the check-and-set across both sides so that a
+// concurrent access request and injection request cannot each observe the
+// other side clear and both succeed.
 type SafetyGate struct {
-	beamMu      sync.Mutex
-	accessMu    sync.Mutex
+	mu          sync.Mutex
 	beamOwner   model.ID
 	accessOwner model.ID
 }
@@ -26,8 +30,8 @@ func NewSafetyGate() *SafetyGate {
 }
 
 func (g *SafetyGate) AcquireBeam(runID model.ID, doorsClosed func() bool) bool {
-	g.beamMu.Lock()
-	defer g.beamMu.Unlock()
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	if g.accessOwner != "" || !doorsClosed() {
 		return false
 	}
@@ -36,8 +40,8 @@ func (g *SafetyGate) AcquireBeam(runID model.ID, doorsClosed func() bool) bool {
 }
 
 func (g *SafetyGate) AcquireAccess(sessionID model.ID, beamOff func() bool) bool {
-	g.accessMu.Lock()
-	defer g.accessMu.Unlock()
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	if g.beamOwner != "" || !beamOff() {
 		return false
 	}
@@ -46,16 +50,16 @@ func (g *SafetyGate) AcquireAccess(sessionID model.ID, beamOff func() bool) bool
 }
 
 func (g *SafetyGate) ReleaseBeam(runID model.ID) {
-	g.beamMu.Lock()
-	defer g.beamMu.Unlock()
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	if g.beamOwner == runID {
 		g.beamOwner = ""
 	}
 }
 
 func (g *SafetyGate) ReleaseAccess(sessionID model.ID) {
-	g.accessMu.Lock()
-	defer g.accessMu.Unlock()
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	if g.accessOwner == sessionID {
 		g.accessOwner = ""
 	}
