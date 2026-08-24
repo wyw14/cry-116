@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeamSafe Runs</title><link rel="stylesheet" href="/app.css"></head>
+<body>
+<header><div class="brand">BeamSafe</div><nav><a class="active" href="/run.html">Runs</a><a href="/magnets.html">Magnets</a><a href="/vacuum.html">Vacuum</a><a href="/interlocks.html">Interlocks</a></nav></header>
+<main>
+  <div class="titlebar"><div><h1>Beam operations</h1><p class="subtitle">Current accelerator cycles and configured beam paths</p></div><button data-refresh aria-label="Refresh runs">Refresh</button></div>
+  <div class="statusline" data-connection><span class="dot"></span><span>Connecting to run coordinator</span></div>
+  <section class="summary"><div class="metric"><span>Total runs</span><strong data-metric="total">-</strong></div><div class="metric"><span>Armed</span><strong data-metric="armed">-</strong></div><div class="metric"><span>Active beam</span><strong data-metric="active">-</strong></div><div class="metric"><span>Last update</span><strong data-metric="updated">-</strong></div></section>
+  <div class="tablewrap"><table><thead><tr><th>Run</th><th>Name</th><th>State</th><th>Optics rev</th><th>Beamline rev</th><th>Updated</th></tr></thead><tbody data-rows></tbody></table></div>
+</main>
+<script src="/app.js"></script><script>
+window.refreshView = async () => { try { const data = await loadJSON("/api/runs"); const runs = data.runs || []; setMetric("total", runs.length); setMetric("armed", runs.filter(x => x.state === "armed").length); setMetric("active", runs.filter(x => ["injecting","circulating","extracting"].includes(x.state)).length); setMetric("updated", formatTime(runs.at(-1)?.updated_at)); document.querySelector("[data-rows]").innerHTML = runs.map(x => `<tr><td>${escapeText(x.id)}</td><td>${escapeText(x.name)}</td><td>${stateTag(x.state)}</td><td>${x.optics_revision}</td><td>${x.beamline_revision}</td><td>${formatTime(x.updated_at)}</td></tr>`).join("") || `<tr><td class="empty" colspan="6">No configured runs</td></tr>`; setConnection(true, "Run coordinator online"); } catch (error) { setConnection(false, error.message); } };
+refreshView();
+</script></body></html>
