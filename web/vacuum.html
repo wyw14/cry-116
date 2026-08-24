@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeamSafe Vacuum</title><link rel="stylesheet" href="/app.css"></head>
+<body>
+<header><div class="brand">BeamSafe</div><nav><a href="/run.html">Runs</a><a href="/magnets.html">Magnets</a><a class="active" href="/vacuum.html">Vacuum</a><a href="/interlocks.html">Interlocks</a></nav></header>
+<main>
+  <div class="titlebar"><div><h1>Vacuum sectors</h1><p class="subtitle">Fresh pressure evidence for the current beam path</p></div><button data-refresh aria-label="Refresh vacuum">Refresh</button></div>
+  <div class="statusline" data-connection><span class="dot"></span><span>Connecting to vacuum service</span></div>
+  <section class="summary"><div class="metric"><span>Beamline rev</span><strong data-metric="revision">-</strong></div><div class="metric"><span>Required</span><strong data-metric="total">-</strong></div><div class="metric"><span>Ready</span><strong data-metric="ready">-</strong></div><div class="metric"><span>Stale or high</span><strong data-metric="failed">-</strong></div></section>
+  <div class="tablewrap"><table><thead><tr><th>Sector</th><th>Pressure mbar</th><th>Fresh</th><th>Observed</th><th>Status</th></tr></thead><tbody data-rows></tbody></table></div>
+</main>
+<script src="/app.js"></script><script>
+window.refreshView = async () => { try { const data = await loadJSON("/api/vacuum"); const sectors=data.sectors||[], ready=sectors.filter(x=>x.ready).length; setMetric("revision", data.beamline.revision); setMetric("total", sectors.length); setMetric("ready", ready); setMetric("failed", sectors.length-ready); document.querySelector("[data-rows]").innerHTML=sectors.map(x=>`<tr><td>${escapeText(x.sector)}</td><td>${Number(x.pressure).toExponential(3)}</td><td>${x.fresh?"yes":"no"}</td><td>${formatTime(x.observed_at)}</td><td>${stateTag(x.ready?"ready":"blocked")}</td></tr>`).join(""); setConnection(ready===sectors.length, ready===sectors.length?"All required sectors ready":"Vacuum permit blocked"); } catch(error){ setConnection(false,error.message); } };
+refreshView();
+</script></body></html>
