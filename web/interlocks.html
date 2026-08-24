@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeamSafe Interlocks</title><link rel="stylesheet" href="/app.css"></head>
+<body>
+<header><div class="brand">BeamSafe</div><nav><a href="/run.html">Runs</a><a href="/magnets.html">Magnets</a><a href="/vacuum.html">Vacuum</a><a class="active" href="/interlocks.html">Interlocks</a></nav></header>
+<main>
+  <div class="titlebar"><div><h1>Safety interlocks</h1><p class="subtitle">Latest cross-system facts and irreversible trips</p></div><button data-refresh aria-label="Refresh interlocks">Refresh</button></div>
+  <div class="statusline" data-connection><span class="dot"></span><span>Connecting to interlock arbiter</span></div>
+  <section class="summary"><div class="metric"><span>Decision rev</span><strong data-metric="revision">-</strong></div><div class="metric"><span>Facts</span><strong data-metric="facts">-</strong></div><div class="metric"><span>Unsafe facts</span><strong data-metric="unsafe">-</strong></div><div class="metric"><span>Run trips</span><strong data-metric="trips">-</strong></div></section>
+  <div class="tablewrap"><table><thead><tr><th>Fact</th><th>Revision</th><th>Observed</th><th>Detail</th><th>Status</th></tr></thead><tbody data-rows></tbody></table></div>
+</main>
+<script src="/app.js"></script><script>
+window.refreshView=async()=>{try{const data=await loadJSON("/api/interlocks"),facts=data.decision.facts||[],unsafe=facts.filter(x=>!x.safe).length;setMetric("revision",data.decision.revision);setMetric("facts",facts.length);setMetric("unsafe",unsafe);setMetric("trips",(data.trips||[]).length);document.querySelector("[data-rows]").innerHTML=facts.map(x=>`<tr><td>${escapeText(x.name)}</td><td>${x.revision}</td><td>${formatTime(x.at)}</td><td>${escapeText(x.detail)}</td><td>${stateTag(x.safe?"safe":"trip")}</td></tr>`).join("");setConnection(data.decision.safe,data.decision.safe?"Safety chain complete":"Interlock is unsafe");}catch(error){setConnection(false,error.message);}};
+refreshView();
+</script></body></html>
