@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeamSafe Magnets</title><link rel="stylesheet" href="/app.css"></head>
+<body>
+<header><div class="brand">BeamSafe</div><nav><a href="/run.html">Runs</a><a class="active" href="/magnets.html">Magnets</a><a href="/vacuum.html">Vacuum</a><a href="/interlocks.html">Interlocks</a></nav></header>
+<main>
+  <div class="titlebar"><div><h1>Magnet optics</h1><p class="subtitle">Power targets, readbacks, and current tolerance</p></div><button data-refresh aria-label="Refresh magnets">Refresh</button></div>
+  <div class="statusline" data-connection><span class="dot"></span><span>Connecting to magnet controller</span></div>
+  <section class="summary"><div class="metric"><span>Revision</span><strong data-metric="revision">-</strong></div><div class="metric"><span>Magnets</span><strong data-metric="total">-</strong></div><div class="metric"><span>At current</span><strong data-metric="ready">-</strong></div><div class="metric"><span>Out of band</span><strong data-metric="failed">-</strong></div></section>
+  <div class="tablewrap"><table><thead><tr><th>Magnet</th><th>Target A</th><th>Readback A</th><th>Delta A</th><th>Status</th></tr></thead><tbody data-rows></tbody></table></div>
+</main>
+<script src="/app.js"></script><script>
+window.refreshView = async () => { try { const data = await loadJSON("/api/magnets"); const names = Object.keys(data.optics.targets).sort(); const failed = new Set(data.readiness.out_of_band || []); setMetric("revision", data.optics.revision); setMetric("total", names.length); setMetric("ready", names.length - failed.size); setMetric("failed", failed.size); document.querySelector("[data-rows]").innerHTML = names.map(name => { const target=data.optics.targets[name], actual=data.readiness.actual[name]; return `<tr><td>${escapeText(name)}</td><td>${target.toFixed(3)}</td><td>${actual.toFixed(3)}</td><td>${(actual-target).toFixed(3)}</td><td>${stateTag(failed.has(name)?"out of band":"ready")}</td></tr>`; }).join(""); setConnection(data.readiness.ready, data.readiness.ready ? "All power supplies at current" : "Optics tolerance exceeded"); } catch (error) { setConnection(false, error.message); } };
+refreshView();
+</script></body></html>
