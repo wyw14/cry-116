@@ -71,8 +71,15 @@ func (r *Reservations) ReleaseUnused(runID model.ID) bool {
 	defer r.mu.Unlock()
 	candidate := r.releaseCandidateLocked(runID)
 	if !candidate.found || !candidate.releasable {
+		// Nothing to release: either there is no reservation for this run,
+		// or the reservation has already been consumed by a started pulse
+		// that must still wind down through the safe shutdown path.
 		return false
 	}
+	// Free the unused window immediately so a subsequent reservation for
+	// the same slot no longer observes a stale owner.
+	delete(r.byRun, runID)
+	delete(r.byWindow, candidate.reservation.Window)
 	return true
 }
 
